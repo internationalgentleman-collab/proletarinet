@@ -57,6 +57,54 @@
                 <button id="nextBtn" class="ntg-btn" onclick="nextQuestion()" style="display: none;">Next Question</button>
             </div>
         </div>
+
+        <div id="builderGame" class="ntg-builder-container">
+            <button class="ntg-back-btn" onclick="showMainMenu()">← Back to Menu</button>
+            <h2 class="ntg-game-heading">Topology Builder</h2>
+            <div class="ntg-builder-controls">
+                <button class="ntg-btn-small" onclick="addNode()">Add Node</button>
+                <button class="ntg-btn-small" onclick="clearBuilder()">Clear All</button>
+                <select id="topologyType" class="ntg-select">
+                    <option value="">Choose Topology Type</option>
+                    <option value="star">Star</option>
+                    <option value="bus">Bus</option>
+                    <option value="ring">Ring</option>
+                    <option value="mesh">Mesh</option>
+                </select>
+                <button class="ntg-btn-small" onclick="checkTopology()">Check My Design</button>
+            </div>
+            <canvas id="builderCanvas" width="700" height="500"></canvas>
+            <div id="builderFeedback" class="ntg-feedback"></div>
+        </div>
+
+        <div id="matchingGame" class="ntg-matching-container">
+            <button class="ntg-back-btn" onclick="showMainMenu()">← Back to Menu</button>
+            <h2 class="ntg-game-heading">Matching Game</h2>
+            <p class="ntg-instructions">Match each topology with its correct characteristic</p>
+            <div id="matchingContent" class="ntg-matching-content"></div>
+            <button id="checkMatchBtn" class="ntg-btn" onclick="checkMatches()" style="display: none;">Check Answers</button>
+            <div id="matchingFeedback" class="ntg-feedback"></div>
+        </div>
+
+        <div id="simulatorGame" class="ntg-simulator-container">
+            <button class="ntg-back-btn" onclick="showMainMenu()">← Back to Menu</button>
+            <h2 class="ntg-game-heading">Flow Simulator</h2>
+            <div class="ntg-simulator-controls">
+                <label>Select Topology:</label>
+                <select id="simTopology" class="ntg-select" onchange="loadSimTopology()">
+                    <option value="star">Star Topology</option>
+                    <option value="bus">Bus Topology</option>
+                    <option value="ring">Ring Topology</option>
+                    <option value="mesh">Mesh Topology</option>
+                </select>
+                <button class="ntg-btn-small" onclick="startSimulation()">Start Flow</button>
+                <button class="ntg-btn-small" onclick="stopSimulation()">Stop</button>
+            </div>
+            <canvas id="simulatorCanvas" width="700" height="500"></canvas>
+            <div class="ntg-sim-info">
+                <p>Watch how data flows through different network topologies</p>
+            </div>
+        </div>
     </div>
 
     <script src="game.js"></script>

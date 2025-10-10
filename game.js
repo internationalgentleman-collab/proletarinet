@@ -161,6 +161,17 @@ function addScore(points) {
 function showMainMenu() {
     document.getElementById('mainMenu').style.display = 'block';
     document.getElementById('quizGame').style.display = 'none';
+    document.getElementById('builderGame').style.display = 'none';
+    document.getElementById('matchingGame').style.display = 'none';
+    document.getElementById('simulatorGame').style.display = 'none';
+    
+    connectingFrom = null;
+    selectedNode = null;
+    isDragging = false;
+    
+    if (simAnimationId) {
+        stopSimulation();
+    }
 }
 
 function startQuiz() {
@@ -171,15 +182,30 @@ function startQuiz() {
 }
 
 function startBuilder() {
-    alert('Topology Builder coming soon! Try the Quiz Challenge for now.');
+    document.getElementById('mainMenu').style.display = 'none';
+    document.getElementById('quizGame').style.display = 'none';
+    document.getElementById('matchingGame').style.display = 'none';
+    document.getElementById('simulatorGame').style.display = 'none';
+    document.getElementById('builderGame').style.display = 'block';
+    initBuilder();
 }
 
 function startMatching() {
-    alert('Matching Game coming soon! Try the Quiz Challenge for now.');
+    document.getElementById('mainMenu').style.display = 'none';
+    document.getElementById('quizGame').style.display = 'none';
+    document.getElementById('builderGame').style.display = 'none';
+    document.getElementById('simulatorGame').style.display = 'none';
+    document.getElementById('matchingGame').style.display = 'block';
+    initMatching();
 }
 
 function startSimulator() {
-    alert('Flow Simulator coming soon! Try the Quiz Challenge for now.');
+    document.getElementById('mainMenu').style.display = 'none';
+    document.getElementById('quizGame').style.display = 'none';
+    document.getElementById('builderGame').style.display = 'none';
+    document.getElementById('matchingGame').style.display = 'none';
+    document.getElementById('simulatorGame').style.display = 'block';
+    initSimulator();
 }
 
 function showQuestion() {
@@ -234,3 +260,470 @@ function nextQuestion() {
 }
 
 updateScore();
+
+let builderNodes = [];
+let builderConnections = [];
+let builderCanvas, builderCtx;
+let selectedNode = null;
+let connectingFrom = null;
+let isDragging = false;
+let builderListenersAdded = false;
+
+function initBuilder() {
+    builderNodes = [];
+    builderConnections = [];
+    connectingFrom = null;
+    selectedNode = null;
+    isDragging = false;
+    
+    builderCanvas = document.getElementById('builderCanvas');
+    builderCtx = builderCanvas.getContext('2d');
+    builderCanvas.style.cursor = 'crosshair';
+    document.getElementById('builderFeedback').innerHTML = '';
+    
+    if (!builderListenersAdded) {
+        builderCanvas.addEventListener('mousedown', handleBuilderMouseDown);
+        builderCanvas.addEventListener('mousemove', handleBuilderMouseMove);
+        builderCanvas.addEventListener('mouseup', handleBuilderMouseUp);
+        builderListenersAdded = true;
+    }
+    
+    drawBuilder();
+}
+
+function handleBuilderMouseDown(e) {
+    const rect = builderCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    
+    const clickedNode = builderNodes.find(node => 
+        Math.sqrt((x - node.x) ** 2 + (y - node.y) ** 2) < 20
+    );
+    
+    if (clickedNode) {
+        if (e.shiftKey) {
+            if (connectingFrom && connectingFrom !== clickedNode) {
+                const exists = builderConnections.some(c => 
+                    (c.from === connectingFrom && c.to === clickedNode) ||
+                    (c.from === clickedNode && c.to === connectingFrom)
+                );
+                
+                if (!exists) {
+                    builderConnections.push({ from: connectingFrom, to: clickedNode });
+                }
+                connectingFrom = null;
+                drawBuilder();
+            } else {
+                connectingFrom = clickedNode;
+                drawBuilder();
+            }
+        } else {
+            selectedNode = clickedNode;
+            isDragging = true;
+            builderCanvas.style.cursor = 'grabbing';
+        }
+    }
+}
+
+function handleBuilderMouseMove(e) {
+    if (isDragging && selectedNode) {
+        const rect = builderCanvas.getBoundingClientRect();
+        const x = Math.max(20, Math.min(e.clientX - rect.left, builderCanvas.width - 20));
+        const y = Math.max(20, Math.min(e.clientY - rect.top, builderCanvas.height - 20));
+        
+        selectedNode.x = x;
+        selectedNode.y = y;
+        drawBuilder();
+    }
+}
+
+function handleBuilderMouseUp(e) {
+    if (isDragging) {
+        isDragging = false;
+        selectedNode = null;
+        builderCanvas.style.cursor = 'crosshair';
+        drawBuilder();
+    }
+}
+
+function addNode() {
+    const x = 100 + Math.random() * 500;
+    const y = 100 + Math.random() * 300;
+    builderNodes.push({ x, y, id: builderNodes.length + 1 });
+    drawBuilder();
+}
+
+function clearBuilder() {
+    builderNodes = [];
+    builderConnections = [];
+    connectingFrom = null;
+    selectedNode = null;
+    isDragging = false;
+    builderCanvas.style.cursor = 'crosshair';
+    document.getElementById('builderFeedback').innerHTML = '';
+    drawBuilder();
+}
+
+function drawBuilder() {
+    builderCtx.clearRect(0, 0, builderCanvas.width, builderCanvas.height);
+    
+    builderCtx.strokeStyle = '#00ff88';
+    builderCtx.lineWidth = 2;
+    builderConnections.forEach(conn => {
+        builderCtx.beginPath();
+        builderCtx.moveTo(conn.from.x, conn.from.y);
+        builderCtx.lineTo(conn.to.x, conn.to.y);
+        builderCtx.stroke();
+    });
+    
+    builderNodes.forEach(node => {
+        builderCtx.fillStyle = '#0088ff';
+        builderCtx.beginPath();
+        builderCtx.arc(node.x, node.y, 20, 0, Math.PI * 2);
+        builderCtx.fill();
+        builderCtx.strokeStyle = '#00ff88';
+        builderCtx.lineWidth = 2;
+        builderCtx.stroke();
+        
+        builderCtx.fillStyle = 'white';
+        builderCtx.font = 'bold 14px Arial';
+        builderCtx.textAlign = 'center';
+        builderCtx.textBaseline = 'middle';
+        builderCtx.fillText(node.id, node.x, node.y);
+    });
+    
+    if (connectingFrom) {
+        builderCtx.strokeStyle = '#ff0088';
+        builderCtx.lineWidth = 4;
+        builderCtx.beginPath();
+        builderCtx.arc(connectingFrom.x, connectingFrom.y, 25, 0, Math.PI * 2);
+        builderCtx.stroke();
+    }
+}
+
+function checkTopology() {
+    const selectedType = document.getElementById('topologyType').value;
+    if (!selectedType) {
+        document.getElementById('builderFeedback').innerHTML = 
+            '<span style="color: #ff0088">Please select a topology type first!</span>';
+        return;
+    }
+    
+    if (builderNodes.length < 3) {
+        document.getElementById('builderFeedback').innerHTML = 
+            '<span style="color: #ff0088">Add at least 3 nodes to create a topology!</span>';
+        return;
+    }
+    
+    let isCorrect = false;
+    let feedback = '';
+    
+    if (selectedType === 'star') {
+        const centralNode = builderNodes.find(node => {
+            const connections = builderConnections.filter(c => c.from === node || c.to === node);
+            return connections.length === builderNodes.length - 1;
+        });
+        isCorrect = centralNode !== undefined;
+        feedback = isCorrect ? 
+            'Perfect! You created a Star topology with a central hub.' :
+            'Not quite. In a Star topology, one central node connects to all others.';
+    } else if (selectedType === 'ring') {
+        const allHaveTwoConnections = builderNodes.every(node => {
+            const connections = builderConnections.filter(c => c.from === node || c.to === node);
+            return connections.length === 2;
+        });
+        isCorrect = allHaveTwoConnections && builderConnections.length === builderNodes.length;
+        feedback = isCorrect ? 
+            'Excellent! You created a Ring topology where each node connects to exactly two others.' :
+            'Not quite. In a Ring topology, each node connects to exactly two neighbors forming a circle.';
+    } else if (selectedType === 'bus') {
+        const hasBackbone = builderNodes.some(node => {
+            const connections = builderConnections.filter(c => c.from === node || c.to === node);
+            return connections.length >= builderNodes.length - 1;
+        });
+        isCorrect = hasBackbone;
+        feedback = isCorrect ? 
+            'Great! You created a Bus topology with a main backbone.' :
+            'Not quite. In a Bus topology, all nodes connect to a single main line (backbone).';
+    } else if (selectedType === 'mesh') {
+        const expectedConnections = (builderNodes.length * (builderNodes.length - 1)) / 2;
+        isCorrect = builderConnections.length >= expectedConnections * 0.7;
+        feedback = isCorrect ? 
+            'Well done! You created a Mesh topology with multiple interconnections.' :
+            'Not quite. In a Mesh topology, nodes have multiple connections to other nodes.';
+    }
+    
+    const color = isCorrect ? '#00ff88' : '#ff0088';
+    document.getElementById('builderFeedback').innerHTML = 
+        `<span style="color: ${color}">${feedback}</span>`;
+    
+    if (isCorrect) {
+        addScore(100);
+    }
+}
+
+let matchingPairs = [];
+let selectedTopology = null;
+let selectedCharacteristic = null;
+let matchedPairs = [];
+
+const topologyCharacteristics = [
+    { topology: 'Star', characteristic: 'Central hub connects all devices' },
+    { topology: 'Ring', characteristic: 'Each device connects to two neighbors' },
+    { topology: 'Bus', characteristic: 'All devices share a single cable' },
+    { topology: 'Mesh', characteristic: 'Multiple paths between devices' },
+    { topology: 'Tree', characteristic: 'Hierarchical branching structure' },
+    { topology: 'Hybrid', characteristic: 'Combination of multiple topologies' }
+];
+
+function initMatching() {
+    matchingPairs = [...topologyCharacteristics].sort(() => Math.random() - 0.5);
+    const shuffledCharacteristics = matchingPairs.map(p => p.characteristic).sort(() => Math.random() - 0.5);
+    
+    let html = '<div class="ntg-match-column">';
+    html += '<h3 style="color: #00ff88; text-align: center;">Topologies</h3>';
+    matchingPairs.forEach((pair, i) => {
+        html += `<div class="ntg-match-item" data-type="topology" data-value="${pair.topology}" onclick="selectMatch(this, 'topology')">${pair.topology}</div>`;
+    });
+    html += '</div>';
+    
+    html += '<div class="ntg-match-column">';
+    html += '<h3 style="color: #0088ff; text-align: center;">Characteristics</h3>';
+    shuffledCharacteristics.forEach((char, i) => {
+        html += `<div class="ntg-match-item" data-type="characteristic" data-value="${char}" onclick="selectMatch(this, 'characteristic')">${char}</div>`;
+    });
+    html += '</div>';
+    
+    document.getElementById('matchingContent').innerHTML = html;
+    document.getElementById('matchingFeedback').innerHTML = '';
+    document.getElementById('checkMatchBtn').style.display = 'inline-block';
+    matchedPairs = [];
+    selectedTopology = null;
+    selectedCharacteristic = null;
+}
+
+function selectMatch(element, type) {
+    if (type === 'topology') {
+        if (selectedTopology) {
+            selectedTopology.classList.remove('selected');
+        }
+        selectedTopology = element;
+        element.classList.add('selected');
+    } else {
+        if (selectedCharacteristic) {
+            selectedCharacteristic.classList.remove('selected');
+        }
+        selectedCharacteristic = element;
+        element.classList.add('selected');
+    }
+    
+    if (selectedTopology && selectedCharacteristic) {
+        matchedPairs.push({
+            topology: selectedTopology.dataset.value,
+            characteristic: selectedCharacteristic.dataset.value
+        });
+        
+        selectedTopology.style.opacity = '0.5';
+        selectedCharacteristic.style.opacity = '0.5';
+        selectedTopology.onclick = null;
+        selectedCharacteristic.onclick = null;
+        
+        selectedTopology.classList.remove('selected');
+        selectedCharacteristic.classList.remove('selected');
+        selectedTopology = null;
+        selectedCharacteristic = null;
+    }
+}
+
+function checkMatches() {
+    let correct = 0;
+    
+    matchedPairs.forEach(pair => {
+        const isCorrect = topologyCharacteristics.some(tc => 
+            tc.topology === pair.topology && tc.characteristic === pair.characteristic
+        );
+        
+        if (isCorrect) {
+            correct++;
+        }
+        
+        const topologyEl = document.querySelector(`[data-type="topology"][data-value="${pair.topology}"]`);
+        const charEl = document.querySelector(`[data-type="characteristic"][data-value="${pair.characteristic}"]`);
+        
+        if (topologyEl && charEl) {
+            if (isCorrect) {
+                topologyEl.classList.add('correct');
+                charEl.classList.add('correct');
+            } else {
+                topologyEl.classList.add('incorrect');
+                charEl.classList.add('incorrect');
+            }
+        }
+    });
+    
+    const percentage = (correct / matchingPairs.length) * 100;
+    const color = percentage >= 50 ? '#00ff88' : '#ff0088';
+    
+    document.getElementById('matchingFeedback').innerHTML = 
+        `<span style="color: ${color}">You matched ${correct} out of ${matchingPairs.length} correctly! (${percentage.toFixed(0)}%)</span>`;
+    
+    if (percentage >= 50) {
+        addScore(correct * 30);
+    }
+    
+    document.getElementById('checkMatchBtn').style.display = 'none';
+}
+
+let simCanvas, simCtx;
+let simNodes = [];
+let simConnections = [];
+let simAnimationId = null;
+let dataPacket = { x: 0, y: 0, targetIndex: 0, active: false };
+
+function initSimulator() {
+    simCanvas = document.getElementById('simulatorCanvas');
+    simCtx = simCanvas.getContext('2d');
+    loadSimTopology();
+}
+
+function loadSimTopology() {
+    const type = document.getElementById('simTopology').value;
+    simNodes = [];
+    simConnections = [];
+    stopSimulation();
+    
+    const centerX = simCanvas.width / 2;
+    const centerY = simCanvas.height / 2;
+    const radius = 150;
+    const nodeCount = 6;
+    
+    if (type === 'star') {
+        simNodes.push({ x: centerX, y: centerY, id: 'Hub' });
+        for (let i = 0; i < nodeCount; i++) {
+            const angle = (i / nodeCount) * Math.PI * 2;
+            simNodes.push({
+                x: centerX + Math.cos(angle) * radius,
+                y: centerY + Math.sin(angle) * radius,
+                id: i + 1
+            });
+            simConnections.push({ from: 0, to: i + 1 });
+        }
+    } else if (type === 'ring') {
+        for (let i = 0; i < nodeCount; i++) {
+            const angle = (i / nodeCount) * Math.PI * 2 - Math.PI / 2;
+            simNodes.push({
+                x: centerX + Math.cos(angle) * radius,
+                y: centerY + Math.sin(angle) * radius,
+                id: i + 1
+            });
+            simConnections.push({ from: i, to: (i + 1) % nodeCount });
+        }
+    } else if (type === 'bus') {
+        const startX = 100;
+        const spacing = 100;
+        for (let i = 0; i < nodeCount; i++) {
+            simNodes.push({ x: startX + i * spacing, y: centerY, id: i + 1 });
+            if (i > 0) {
+                simConnections.push({ from: i - 1, to: i });
+            }
+        }
+    } else if (type === 'mesh') {
+        for (let i = 0; i < 5; i++) {
+            const angle = (i / 5) * Math.PI * 2 - Math.PI / 2;
+            simNodes.push({
+                x: centerX + Math.cos(angle) * radius,
+                y: centerY + Math.sin(angle) * radius,
+                id: i + 1
+            });
+        }
+        for (let i = 0; i < simNodes.length; i++) {
+            for (let j = i + 1; j < simNodes.length; j++) {
+                if (Math.random() > 0.3) {
+                    simConnections.push({ from: i, to: j });
+                }
+            }
+        }
+    }
+    
+    drawSimulator();
+}
+
+function drawSimulator() {
+    simCtx.clearRect(0, 0, simCanvas.width, simCanvas.height);
+    
+    simCtx.strokeStyle = '#00ff88';
+    simCtx.lineWidth = 2;
+    simConnections.forEach(conn => {
+        const from = simNodes[conn.from];
+        const to = simNodes[conn.to];
+        simCtx.beginPath();
+        simCtx.moveTo(from.x, from.y);
+        simCtx.lineTo(to.x, to.y);
+        simCtx.stroke();
+    });
+    
+    simNodes.forEach(node => {
+        simCtx.fillStyle = '#0088ff';
+        simCtx.beginPath();
+        simCtx.arc(node.x, node.y, 25, 0, Math.PI * 2);
+        simCtx.fill();
+        simCtx.strokeStyle = '#00ff88';
+        simCtx.lineWidth = 2;
+        simCtx.stroke();
+        
+        simCtx.fillStyle = 'white';
+        simCtx.font = 'bold 12px Arial';
+        simCtx.textAlign = 'center';
+        simCtx.textBaseline = 'middle';
+        simCtx.fillText(node.id, node.x, node.y);
+    });
+    
+    if (dataPacket.active) {
+        simCtx.fillStyle = '#ff0088';
+        simCtx.beginPath();
+        simCtx.arc(dataPacket.x, dataPacket.y, 10, 0, Math.PI * 2);
+        simCtx.fill();
+        simCtx.strokeStyle = '#fff';
+        simCtx.lineWidth = 2;
+        simCtx.stroke();
+    }
+}
+
+function startSimulation() {
+    if (simAnimationId) return;
+    
+    dataPacket.active = true;
+    dataPacket.targetIndex = 0;
+    dataPacket.x = simNodes[0].x;
+    dataPacket.y = simNodes[0].y;
+    
+    animateDataFlow();
+}
+
+function stopSimulation() {
+    if (simAnimationId) {
+        cancelAnimationFrame(simAnimationId);
+        simAnimationId = null;
+    }
+    dataPacket.active = false;
+    drawSimulator();
+}
+
+function animateDataFlow() {
+    const speed = 3;
+    const target = simNodes[dataPacket.targetIndex];
+    
+    const dx = target.x - dataPacket.x;
+    const dy = target.y - dataPacket.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    
+    if (distance < speed) {
+        dataPacket.targetIndex = (dataPacket.targetIndex + 1) % simNodes.length;
+    } else {
+        dataPacket.x += (dx / distance) * speed;
+        dataPacket.y += (dy / distance) * speed;
+    }
+    
+    drawSimulator();
+    simAnimationId = requestAnimationFrame(animateDataFlow);
+}
