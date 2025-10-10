@@ -638,9 +638,7 @@ function loadSimTopology() {
         }
         for (let i = 0; i < simNodes.length; i++) {
             for (let j = i + 1; j < simNodes.length; j++) {
-                if (Math.random() > 0.3) {
-                    simConnections.push({ from: i, to: j });
-                }
+                simConnections.push({ from: i, to: j });
             }
         }
     }
@@ -662,17 +660,18 @@ function drawSimulator() {
         simCtx.stroke();
     });
     
-    simNodes.forEach(node => {
-        simCtx.fillStyle = '#0088ff';
+    simNodes.forEach((node, index) => {
+        const isHub = node.id === 'Hub';
+        simCtx.fillStyle = isHub ? '#ff0088' : '#0088ff';
         simCtx.beginPath();
-        simCtx.arc(node.x, node.y, 25, 0, Math.PI * 2);
+        simCtx.arc(node.x, node.y, isHub ? 30 : 25, 0, Math.PI * 2);
         simCtx.fill();
         simCtx.strokeStyle = '#00ff88';
         simCtx.lineWidth = 2;
         simCtx.stroke();
         
         simCtx.fillStyle = 'white';
-        simCtx.font = 'bold 12px Arial';
+        simCtx.font = isHub ? 'bold 11px Arial' : 'bold 12px Arial';
         simCtx.textAlign = 'center';
         simCtx.textBaseline = 'middle';
         simCtx.fillText(node.id, node.x, node.y);
